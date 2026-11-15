@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Fume Ma Poule · Espace équipe</title>
-  <script type="module" crossorigin src="/fumemapoule-fidelity/assets/equipe-CPRai-fl.js"></script>
-  <link rel="modulepreload" crossorigin href="/fumemapoule-fidelity/assets/firebase-CLfbwchO.js">
+  <script type="module" crossorigin src="/fumemapoule-fidelity/assets/equipe-BJIdkah6.js"></script>
+  <link rel="modulepreload" crossorigin href="/fumemapoule-fidelity/assets/firebase-DRjXCdmY.js">
   <link rel="modulepreload" crossorigin href="/fumemapoule-fidelity/assets/cards-guyGRgrn.js">
   <link rel="stylesheet" crossorigin href="/fumemapoule-fidelity/assets/firebase-DH5k6i1A.css">
 </head>
@@ -39,6 +39,8 @@
 
     <!-- Scan et actions, visibles une fois connecté -->
     <section id="staffPanel" class="hidden flex-col gap-4">
+      <!-- Nombre de cartes créées, compté côté serveur (un client peut en avoir créé plusieurs : Safari / app, stockage effacé). -->
+      <p class="text-[12px] text-center text-fmp-cream/70">Cartes créées :<span id="clientCount" class="font-bold text-fmp-cream">…</span></p>
       <div class="rounded-2xl overflow-hidden border border-fmp-kraft/30 bg-black aspect-square">
         <video id="scanVideo" class="w-full h-full object-cover" muted playsinline></video>
       </div>
