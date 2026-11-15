@@ -7,6 +7,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   serverTimestamp,
@@ -29,6 +30,8 @@ const anon = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provid
 const staff = () => env.authenticatedContext('staff1', { firebase: { sign_in_provider: 'password' } }).firestore()
 const alice = () => anon('alice')
 const bob = () => anon('bob')
+// Compte email sans document staff/{uid} : authentifié, mais pas membre de l'équipe.
+const eve = () => env.authenticatedContext('eve', { firebase: { sign_in_provider: 'password' } }).firestore()
 
 // Données de départ écrites sans les règles. Sans stampsBlue, la carte imite une carte créée
 // avant l'arrivée de la carte bleue (champ absent).
@@ -274,6 +277,33 @@ describe('Lecture et cloisonnement', () => {
   it('l’équipe lit et liste les cartes', async () => {
     await assertSucceeds(getDoc(doc(staff(), 'cards', CARD)))
     await assertSucceeds(getDocs(collection(staff(), 'cards')))
+  })
+
+  // Les deux conditions d'isStaff() testées séparément : compte email sans document staff,
+  // compte anonyme avec document staff (seed : staff/fakeStaff).
+  it('un compte email hors équipe ne liste pas les cartes', async () => {
+    await assertFails(getDocs(collection(eve(), 'cards')))
+  })
+
+  it('un compte anonyme avec document staff ne liste pas les cartes', async () => {
+    await assertFails(getDocs(collection(anon('fakeStaff'), 'cards')))
+  })
+
+  // Compteur « Cartes créées » de l'espace équipe : un comptage exige le droit de lister.
+  it('l’équipe compte les cartes', async () => {
+    await assertSucceeds(getCountFromServer(collection(staff(), 'cards')))
+  })
+
+  it('un client ne peut pas compter les cartes', async () => {
+    await assertFails(getCountFromServer(collection(alice(), 'cards')))
+  })
+
+  it('un compte email hors équipe ne compte pas les cartes', async () => {
+    await assertFails(getCountFromServer(collection(eve(), 'cards')))
+  })
+
+  it('un compte anonyme avec document staff ne compte pas les cartes', async () => {
+    await assertFails(getCountFromServer(collection(anon('fakeStaff'), 'cards')))
   })
 
   it('le client lit son code de secours', async () => {

@@ -34,6 +34,8 @@
 
     <!-- Scan et actions, visibles une fois connecté -->
     <section id="staffPanel" class="hidden flex-col gap-4">
+      <!-- Nombre de cartes créées, compté côté serveur (un client peut en avoir créé plusieurs : Safari / app, stockage effacé). -->
+      <p class="text-[12px] text-center text-fmp-cream/70">Cartes créées :<span id="clientCount" class="font-bold text-fmp-cream">…</span></p>
       <div class="rounded-2xl overflow-hidden border border-fmp-kraft/30 bg-black aspect-square">
         <video id="scanVideo" class="w-full h-full object-cover" muted playsinline></video>
       </div>

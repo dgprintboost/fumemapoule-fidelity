@@ -1,6 +1,6 @@
 import '../style.css'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { collection, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, getCountFromServer, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import QrScanner from 'qr-scanner'
 import { CARDS, STAMPS_FOR_REWARD, parseQrPayload, stampsOf } from '../lib/cards.js'
 import { STAFF_APP_NAME, initFirebase } from '../lib/firebase.js'
@@ -28,6 +28,7 @@ const stampBtn = document.getElementById('stampBtn')
 const rewardBtn = document.getElementById('rewardBtn')
 const staffMessage = document.getElementById('staffMessage')
 const logoutBtn = document.getElementById('logoutBtn')
+const clientCount = document.getElementById('clientCount')
 
 let scanner = null
 let current = null // { id, color, data, stamped } : carte scannée, couleur choisie par le client (QR), déjà tamponnée pendant ce scan
@@ -54,7 +55,31 @@ async function isStaff(user) {
 function showStaffPanel(visible) {
   setVisible(loginForm, !visible)
   setVisible(staffPanel, visible)
-  if (!visible) resetScan()
+  if (visible) refreshClientCount()
+  else {
+    resetScan()
+    countSeq++
+    clientCount.textContent = '…'
+  }
+}
+
+// --- Nombre de cartes créées -------------------------------------------------
+
+// Nombre de documents cards/ (cartes verte et bleue sur le même document). Ce n'est pas exactement
+// le nombre de clients : une carte abandonnée (Safari / app, stockage effacé) reste comptée. Comptage côté serveur :
+// 1 lecture facturée par tranche de 1 000 cartes, sans télécharger les cartes.
+// Jeton de séquence : un comptage lent ne remplace jamais un résultat plus récent.
+let countSeq = 0
+
+async function refreshClientCount() {
+  const seq = ++countSeq
+  try {
+    const snapshot = await getCountFromServer(collection(db, 'cards'))
+    if (seq === countSeq) clientCount.textContent = String(snapshot.data().count)
+  } catch {
+    // Échec sans conséquence pour le tampon : le compteur est vidé plutôt que laissé périmé.
+    if (seq === countSeq) clientCount.textContent = 'indisponible'
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -140,6 +165,8 @@ async function onScan(data) {
     say("Ce QR code n'est pas une carte de fidélité.", true)
     return
   }
+  // Nouveau scan = recomptage : un client inscrit depuis l'ouverture de la page apparaît.
+  refreshClientCount()
   try {
     await loadCard(scanned.id, scanned.color)
   } catch {
