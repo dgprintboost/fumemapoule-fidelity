@@ -2,7 +2,7 @@
 // (/assets/*, dont le nom change à chaque build). Les pages HTML et les requêtes Firebase passent
 // toujours par le réseau : les tampons affichés viennent de Firestore, jamais d'un cache.
 // Le suffixe du nom de cache est remplacé au build (vite.config.js) : chaque mise en ligne purge l'ancien cache.
-const CACHE = 'fidelity-assets-9ca23f46f3b7'
+const CACHE = 'fidelity-assets-96b69b5c5fbd'
 
 self.addEventListener('install', () => self.skipWaiting())
 
