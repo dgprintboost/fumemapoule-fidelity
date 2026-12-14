@@ -21,7 +21,8 @@ const CARD = 'cardAliceXXXXXXXXXXX'
 const OTHER_CARD = 'cardCarolXXXXXXXXXXX'
 const CODE = 'ABCDEFGHJK'
 const OTHER_CODE = 'MNPQRSTUVW'
-const HOUR = 60 * 60 * 1000
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
 
 let env
 
@@ -376,15 +377,20 @@ describe('Tampons', () => {
     await assertSucceeds(stamp(staff()))
   })
 
-  it('sans délai : accepte un tampon juste après le précédent', async () => {
-    await seed({ stamps: 3, lastStamp: Date.now() - 1000 })
+  it('accepte un tampon plus de 2 minutes après le précédent', async () => {
+    await seed({ stamps: 3, lastStamp: Date.now() - 3 * MINUTE })
     await assertSucceeds(stamp(staff()))
   })
 
-  it('sans délai : accepte deux tampons de suite sur la même carte', async () => {
+  it('délai de 2 minutes : refuse un tampon 1 minute après le précédent', async () => {
+    await seed({ stamps: 3, lastStamp: Date.now() - MINUTE })
+    await assertFails(stamp(staff()))
+  })
+
+  it('délai de 2 minutes : refuse deux tampons de suite sur la même carte', async () => {
     await seed({ stamps: 3 })
     await assertSucceeds(stamp(staff()))
-    await assertSucceeds(stamp(staff(), { stamps: 5 }))
+    await assertFails(stamp(staff(), { stamps: 5 }))
   })
 
   it('double clic : refuse un deuxième envoi calculé sur l’ancien compteur', async () => {
@@ -523,22 +529,27 @@ describe('Carte bleue (tampons)', () => {
     await assertSucceeds(blueStamp(staff(), { stampsBlue: 1 }))
   })
 
-  it('sans délai : accepte un tampon bleu juste après un tampon vert', async () => {
+  it('délai partagé : refuse un tampon bleu juste après un tampon vert', async () => {
     await seed({ stamps: 3, stampsBlue: 3 })
     await assertSucceeds(cardChange(staff(), { changes: { stamps: 4, lastStamp: serverTimestamp() } }))
-    await assertSucceeds(blueStamp(staff()))
+    await assertFails(blueStamp(staff()))
   })
 
-  it('sans délai : accepte un tampon vert juste après un tampon bleu', async () => {
+  it('délai partagé : refuse un tampon vert juste après un tampon bleu', async () => {
     await seed({ stamps: 3, stampsBlue: 3 })
     await assertSucceeds(blueStamp(staff()))
-    await assertSucceeds(cardChange(staff(), { changes: { stamps: 4, lastStamp: serverTimestamp() } }))
+    await assertFails(cardChange(staff(), { changes: { stamps: 4, lastStamp: serverTimestamp() } }))
   })
 
-  it('sans délai : accepte deux tampons bleus de suite', async () => {
+  it('délai de 2 minutes : refuse deux tampons bleus de suite', async () => {
     await seed({ stamps: 3, stampsBlue: 3 })
     await assertSucceeds(blueStamp(staff()))
-    await assertSucceeds(blueStamp(staff(), { stampsBlue: 5 }))
+    await assertFails(blueStamp(staff(), { stampsBlue: 5 }))
+  })
+
+  it('accepte un tampon bleu plus de 2 minutes après un tampon vert', async () => {
+    await seed({ stamps: 3, stampsBlue: 3, lastStamp: Date.now() - 3 * MINUTE })
+    await assertSucceeds(blueStamp(staff()))
   })
 
   it('double clic : refuse un deuxième envoi bleu calculé sur l’ancien compteur', async () => {

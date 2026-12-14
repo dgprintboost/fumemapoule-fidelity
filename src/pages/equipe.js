@@ -8,6 +8,7 @@ import { STAFF_APP_NAME, initFirebase } from '../lib/firebase.js'
 // Instance Firebase propre à l'espace équipe : sa connexion ne touche jamais l'identité anonyme du client.
 const { auth, db } = initFirebase(STAFF_APP_NAME)
 
+const COOLDOWN_MS = 2 * 60 * 1000
 const SLOW_NETWORK_MS = 10_000
 
 const loginForm = document.getElementById('loginForm')
@@ -200,7 +201,7 @@ async function loadCard(id, color, stamped = false) {
 
 function renderCard() {
   const { color, data, stamped } = current
-  const { firstName } = data
+  const { firstName, lastStamp } = data
   const stamps = stampsOf(data, color)
   scanResult.classList.toggle('card-blue', color === 'blue')
   cardBadge.textContent = CARDS[color].label
@@ -211,12 +212,15 @@ function renderCard() {
 
   const full = stamps >= STAMPS_FOR_REWARD
   stampBtn.classList.toggle('hidden', full)
-  // Pas de délai serveur entre deux tampons : un seul tampon par scan évite le double appui et le QR rescanné.
-  stampBtn.disabled = Boolean(stamped)
+  // Indication seulement : le délai de 2 minutes (cartes verte et bleue confondues) est imposé par les règles Firestore.
+  // Un seul tampon par scan évite en plus le double appui.
+  const tooSoon = lastStamp && Date.now() - lastStamp.toMillis() < COOLDOWN_MS
+  stampBtn.disabled = Boolean(stamped || tooSoon)
   rewardBtn.classList.toggle('hidden', !full)
   rewardBtn.disabled = false
 
   if (full) say(`${CARDS[color].label} pleine : remets « ${CARDS[color].reward} » puis valide.`)
+  else if (tooSoon) say('Déjà tamponnée il y a moins de 2 minutes (cartes verte et bleue confondues).', true)
 }
 
 // --- Tampon et cadeau ------------------------------------------------------
@@ -264,7 +268,7 @@ async function runAction(button, buildChanges, type, successText) {
   }
   const reason =
     failure.code === 'permission-denied'
-      ? 'Action refusée : la carte a déjà été mise à jour. Vérifie le nombre de tampons.'
+      ? 'Action refusée : carte déjà mise à jour ou tamponnée il y a moins de 2 minutes. Vérifie le nombre de tampons.'
       : 'Erreur réseau : rien n’a été enregistré.'
   say(refreshed ? reason : `${reason} Rescanne la carte.`, true)
 }
@@ -288,7 +292,7 @@ stampBtn.addEventListener('click', () =>
     (card) =>
       card
         ? `Tampon ajouté ✔ ${CARDS[card.color].label} : ${stampsOf(card.data, card.color)}/10.` +
-          (stampsOf(card.data, card.color) < STAMPS_FOR_REWARD ? ' Rescanne la carte pour un autre tampon.' : '')
+          (stampsOf(card.data, card.color) < STAMPS_FOR_REWARD ? ' Prochain tampon possible dans 2 minutes (nouveau scan).' : '')
         : 'Tampon ajouté ✔',
   ),
 )
